@@ -1454,6 +1454,9 @@ func TestCreditsMenuShowsContributorsAndDataAcknowledgements(t *testing.T) {
 	if menu.credits == nil || menu.Name != "Credits" || len(menu.Animations) != 3 {
 		t.Fatal("credits did not open with its configured starfield")
 	}
+	if root.MusicPath != "music/aqua.s3m" || menu.MusicPath != "music/kilimanz.mod" {
+		t.Fatalf("menu and credits tracks: %q, %q", root.MusicPath, menu.MusicPath)
+	}
 	var lines []string
 	for _, line := range menu.credits.lines {
 		lines = append(lines, line.text)
@@ -2971,6 +2974,9 @@ func TestLoadMainMenuAssets(t *testing.T) {
 	}
 	if len(sub.Options) != 3 || sub.Options[0].Kind != "adventure" || sub.FontPath != menu.FontPath || sub.Scroll {
 		t.Fatal("arcade submenu did not load correctly")
+	}
+	if sub.MusicPath != menu.MusicPath {
+		t.Fatal("arcade submenu did not inherit the main menu track")
 	}
 	sub.Update()
 	sub.Draw(ebiten.NewImage(640, 480))

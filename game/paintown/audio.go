@@ -71,6 +71,8 @@ func untrackSoundVolume(player audioVolumeTarget) { soundSettings.untrack(player
 type AudioManager struct {
     sounds map[string]*sync.Pool
     context *audiolib.Context
+    music *audiolib.Player
+    musicPath string
 }
 
 func MakeAudioManager(context *audiolib.Context) *AudioManager {

@@ -467,6 +467,8 @@ func runLevelWithSession(player *PaintownCharacter, yield coroutine.YieldFunc, s
     }
 
     audio := MakeAudioManager(audioContext)
+    audio.playLevelMusic(level.Music)
+    defer audio.StopMusic()
     var pause *PauseMenu
     gameYield := yield
     yield = func() error {

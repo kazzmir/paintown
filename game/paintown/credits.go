@@ -55,6 +55,8 @@ func makeCreditsMenu(parent *Menu, definition *sexp.SExpr) (*Menu, error) {
 		menu.ClearColor = menuColor(definition.GetChild("clear-color"), menu.ClearColor)
 		for _, child := range definition.Children {
 			switch child.Name {
+			case "music":
+				menu.MusicPath = child.GetValue(0)
 			case "anim":
 				menu.Animations = append(menu.Animations, parseMenuAnimation(child))
 			case "sequence":

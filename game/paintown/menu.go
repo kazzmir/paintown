@@ -27,7 +27,7 @@ type Menu struct {
 	Bounds                                         image.Rectangle
 	InfoX, InfoY, MenuInfoX, MenuInfoY             float64
 	Radius, FontSize, FontWidth, FadeSpeed         float64
-	FontPath, BackgroundPath                       string
+	FontPath, BackgroundPath, MusicPath            string
 	SelectSound, BackSound, OKSound                string
 	ClearColor, BodyColor, BorderColor             color.NRGBA
 	LowColor, HighColor, SelectedColor, OtherColor color.NRGBA
@@ -208,7 +208,7 @@ func ParseMenu(root *sexp.SExpr, parent *Menu, read func(string) (*sexp.SExpr, e
 		name  string
 		value *string
 	}{
-		{"select-sound", &menu.SelectSound}, {"back-sound", &menu.BackSound}, {"ok-sound", &menu.OKSound}, {"background", &menu.BackgroundPath},
+		{"select-sound", &menu.SelectSound}, {"back-sound", &menu.BackSound}, {"ok-sound", &menu.OKSound}, {"background", &menu.BackgroundPath}, {"music", &menu.MusicPath},
 	} {
 		if node := root.GetChild(field.name); node != nil {
 			*field.value = node.GetValue(0)

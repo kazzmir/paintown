@@ -55,6 +55,12 @@ Keyboard and controller inputs can be used together.
 
 Controllers with an Ebiten standard mapping work across platforms. On Linux, the Go engine also reads `/dev/input/js*` directly, including PS3 setups that do not expose `/dev/input/event*`. Joystick devices need to be readable by the current user; reconnection is detected automatically.
 
+The Go Paintown engine plays `.mod`, `.s3m`, `.xm`, and `.it` background music with
+[kazzmir/tracker](https://github.com/kazzmir/tracker). Menus and credits use
+`(music music/file.s3m)` entries. Levels can name tracks or patterns such as
+`(music *.mod)`; otherwise they pick a tracker track from `paintown-data/music/`.
+Use the Music volume slider to adjust playback independently of sound effects.
+
 ## Requirements to build
 
 You need the following things to compile Paintown:

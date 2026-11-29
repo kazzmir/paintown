@@ -37,6 +37,13 @@ func makeRunMenu(setDraw func(drawer data.DrawFunc) data.DrawFunc, audioContext 
     logic := func(yield coroutine.YieldFunc) error {
         current := root
         var stack []*paintown.Menu
+        defer sounds.StopMusic()
+        playMusic := func() {
+            if err := sounds.PlayMusic(current.MusicPath); err != nil {
+                log.Printf("Menu music %q: %v", current.MusicPath, err)
+            }
+        }
+        playMusic()
         drawer := func(screen *ebiten.Image) { current.Draw(screen) }
         oldDrawer := setDraw(drawer)
         defer setDraw(oldDrawer)
@@ -49,6 +56,8 @@ func makeRunMenu(setDraw func(drawer data.DrawFunc) data.DrawFunc, audioContext 
         adventure := func(withBuddies bool) error {
             player, err := paintown.ChooseCharacterFor(gameYield, background, setDraw, "Choose Your Character")
             if err != nil { return err }
+            sounds.PauseMusic()
+            defer sounds.ResumeMusic()
             session := paintown.NewArcadeSession()
             if withBuddies {
                 var buddies []*paintown.PaintownCharacter
@@ -81,6 +90,7 @@ func makeRunMenu(setDraw func(drawer data.DrawFunc) data.DrawFunc, audioContext 
                 if len(stack) == 0 { return ebiten.Termination }
                 current = stack[len(stack)-1]
                 stack = stack[:len(stack)-1]
+                playMusic()
             } else if input.Confirm && len(current.Options) > 0 {
                 option := current.Options[current.Selected]
                 play(current.OKSound)
@@ -93,6 +103,7 @@ func makeRunMenu(setDraw func(drawer data.DrawFunc) data.DrawFunc, audioContext 
                     } else {
                         stack = append(stack, current)
                         current = next
+                        playMusic()
                     }
                 case "set-gibs", "set-font", "set-font-width", "set-font-height", "invincible":
                     current.ApplySetting(option)
@@ -105,6 +116,7 @@ func makeRunMenu(setDraw func(drawer data.DrawFunc) data.DrawFunc, audioContext 
                     if err == paintown.ErrReturnToMainMenu {
                         current = root
                         stack = nil
+                        playMusic()
                     }
                     setDraw(drawer)
                     if err != nil && err != backToMenu && err != paintown.ErrReturnToMainMenu { return err }

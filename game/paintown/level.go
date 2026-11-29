@@ -81,6 +81,7 @@ type Level struct {
 
     PanelOrder []int
     Description string
+    Music []string
     Blocks []Block
 }
 
@@ -239,6 +240,15 @@ func LoadLevel(path string) (*Level, error) {
         }
     }
 
+    var music []string
+    for _, node := range raw.FindAll("level", "music") {
+        for i := range node.Children {
+            if path := node.GetValue(i); path != "" {
+                music = append(music, path)
+            }
+        }
+    }
+
     log.Printf("Loaded level with %d blocks and %d enemies", len(blocks), enemies)
 
     return &Level{
@@ -251,6 +261,7 @@ func LoadLevel(path string) (*Level, error) {
         Panels: panels,
         PanelOrder: order,
         Description: description,
+        Music: music,
         Blocks: blocks,
     }, nil
 }
