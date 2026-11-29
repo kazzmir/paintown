@@ -9,6 +9,9 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/hajimehoshi/ebiten/v2/audio"
+	"github.com/hajimehoshi/ebiten/v2/audio/mp3"
+	"github.com/hajimehoshi/ebiten/v2/audio/vorbis"
 	"github.com/kazzmir/paintown/game/data"
 	"github.com/kazzmir/tracker/it"
 	"github.com/kazzmir/tracker/mod"
@@ -16,13 +19,13 @@ import (
 	"github.com/kazzmir/tracker/xm"
 )
 
-func trackerExtension(path string) string {
+func musicExtension(path string) string {
 	return strings.ToLower(filepath.Ext(path))
 }
 
 func supportedMusic(path string) bool {
-	switch trackerExtension(path) {
-	case ".mod", ".s3m", ".xm", ".it":
+	switch musicExtension(path) {
+	case ".mod", ".s3m", ".xm", ".it", ".mp3", ".ogg":
 		return true
 	default:
 		return false
@@ -89,7 +92,50 @@ func (music *loopingMusic) Read(dst []byte) (int, error) {
 	return music.stream.Read(dst)
 }
 
-// PlayMusic switches to a looping tracker track, without restarting the current
+// decodeCompressedMusic streams stereo float32 PCM at the game's sample rate.
+// The caller must keep source open for the lifetime of the player.
+func decodeCompressedMusic(ext string, source io.ReadSeeker, rate int) (io.Reader, error) {
+	var decoded interface {
+		io.ReadSeeker
+		Length() int64
+		SampleRate() int
+	}
+	var err error
+	switch ext {
+	case ".mp3":
+		decoded, err = mp3.DecodeF32(source)
+	case ".ogg":
+		decoded, err = vorbis.DecodeF32(source)
+	default:
+		return nil, fmt.Errorf("unsupported compressed music format %q", ext)
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	const frameSize = 8 // Two float32 samples per frame.
+	length := decoded.Length()
+	if length < frameSize || decoded.SampleRate() <= 0 {
+		return nil, fmt.Errorf("no audio in %s music stream", ext)
+	}
+	var stream io.ReadSeeker = decoded
+	if decoded.SampleRate() != rate {
+		stream = audio.ResampleF32(decoded, length, decoded.SampleRate(), rate)
+		length, err = stream.Seek(0, io.SeekEnd)
+		if err != nil {
+			return nil, err
+		}
+		if _, err := stream.Seek(0, io.SeekStart); err != nil {
+			return nil, err
+		}
+		if length < frameSize {
+			return nil, fmt.Errorf("no audio after resampling %s music stream", ext)
+		}
+	}
+	return audio.NewInfiniteLoopF32(stream, length), nil
+}
+
+// PlayMusic switches to a looping track, without restarting the current
 // one when moving between menus that inherit it. An empty path stops playback.
 func (audio *AudioManager) PlayMusic(path string) error {
 	if path == audio.musicPath {
@@ -103,9 +149,20 @@ func (audio *AudioManager) PlayMusic(path string) error {
 	if err != nil {
 		return err
 	}
-	defer file.Close()
+	defer func() {
+		if audio.musicFile != file {
+			_ = file.Close()
+		}
+	}()
 
-	stream, err := decodeTracker(trackerExtension(path), file, audio.context.SampleRate())
+	ext := musicExtension(path)
+	compressed := ext == ".mp3" || ext == ".ogg"
+	var stream io.Reader
+	if compressed {
+		stream, err = decodeCompressedMusic(ext, file, audio.context.SampleRate())
+	} else {
+		stream, err = decodeTracker(ext, file, audio.context.SampleRate())
+	}
 	if err != nil {
 		return err
 	}
@@ -114,6 +171,9 @@ func (audio *AudioManager) PlayMusic(path string) error {
 		return err
 	}
 	audio.music, audio.musicPath = player, path
+	if compressed {
+		audio.musicFile = file
+	}
 	musicSettings.track(player)
 	player.Play()
 	return nil
@@ -136,6 +196,10 @@ func (audio *AudioManager) StopMusic() {
 		musicSettings.untrack(audio.music)
 		_ = audio.music.Close()
 		audio.music, audio.musicPath = nil, ""
+	}
+	if audio.musicFile != nil {
+		_ = audio.musicFile.Close()
+		audio.musicFile = nil
 	}
 }
 

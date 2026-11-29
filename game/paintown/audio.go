@@ -73,6 +73,7 @@ type AudioManager struct {
     context *audiolib.Context
     music *audiolib.Player
     musicPath string
+    musicFile *os.File
 }
 
 func MakeAudioManager(context *audiolib.Context) *AudioManager {
